@@ -1,0 +1,18 @@
+# Ergänzung für deine bestehende Paperless-Compose-Datei.
+# Der Service muss im selben Netzwerk wie Paperless hängen; PAPERLESS_URL zeigt
+# dann auf den Paperless-Servicenamen (in der offiziellen Vorlage "webserver").
+
+services:
+  paperless-mcp:
+    build: https://github.com/dasta-gmbh/paperless-mcp.git
+    # oder lokal: build: ./paperless-mcp
+    container_name: paperless-mcp
+    restart: unless-stopped
+    env_file: .env.mcp
+    environment:
+      PAPERLESS_URL: http://webserver:8000
+    ports:
+      # Nur im Heimnetz veröffentlichen – NICHT per Portweiterleitung ins Internet.
+      - "8765:8000"
+    depends_on:
+      - webserver

@@ -1,0 +1,49 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "paperless-mcp"
+version = "0.1.0"
+description = "MCP-Server (Streamable HTTP) für Paperless-ngx mit konfigurierbaren Rechten"
+readme = "README.md"
+requires-python = ">=3.12"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "DASTA GmbH", email = "dasta@dasta-gmbh.de" }]
+keywords = ["mcp", "model-context-protocol", "paperless-ngx", "llm", "document-management"]
+dependencies = [
+    "mcp>=2.3,<3",
+    "httpx>=0.28,<1",
+    "uvicorn>=0.30",
+    "starlette>=0.40",
+]
+
+[project.urls]
+Homepage = "https://www.dasta-gmbh.de/"
+Repository = "https://github.com/dasta-gmbh/paperless-mcp"
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[project.scripts]
+paperless-mcp = "paperless_mcp.app:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/paperless_mcp"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "RUF"]
+# Deutsche Texte nutzen bewusst Gedankenstriche und typografische Anführungszeichen.
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["paperless_mcp", "fake_paperless"]

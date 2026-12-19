@@ -1,0 +1,160 @@
+# paperless-mcp
+
+[![CI](https://github.com/dasta-gmbh/paperless-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/dasta-gmbh/paperless-mcp/actions/workflows/ci.yml)
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+
+> **English summary:** An MCP server (Streamable HTTP) for [Paperless-ngx](https://docs.paperless-ngx.com/).
+> It lets AI clients such as Claude search and read your document archive and, if you allow it,
+> edit metadata, upload or delete documents. Permissions are configurable (read-only by default),
+> blocked tools are not exposed to the client, and access requires a bearer token.
+> Runs as a Docker container next to Paperless and is meant for use inside your own network.
+> Documentation below is in German.
+
+MCP-Server für [Paperless-ngx](https://docs.paperless-ngx.com/). Damit kann ein KI-Client
+wie Claude dein Dokumentenarchiv durchsuchen, lesen und – wenn du es erlaubst – Metadaten
+pflegen, Dokumente hochladen oder löschen.
+
+- **Transport:** Streamable HTTP, läuft als Docker-Container neben Paperless
+- **Absicherung:** Bearer-Token (Pflicht), gedacht für den Betrieb **im Heimnetz**
+- **Rechte:** konfigurierbar, Standard ist **nur lesen**. Gesperrte Tools werden dem Client gar nicht erst angeboten.
+
+## Tools
+
+| Recht | Tool | Zweck |
+|---|---|---|
+| `read` | `search_documents` | Volltextsuche und Filter (Tags, Korrespondent, Typ, Datum, ASN …) |
+| | `get_document` | Metadaten inkl. Custom Fields und Textvorschau |
+| | `get_document_content` | Volltext, bei langen Dokumenten seitenweise (`offset`, `max_chars`) |
+| | `list_metadata` | Tags, Korrespondenten, Dokumenttypen, Speicherpfade, Custom Fields |
+| | `get_notes` | Notizen eines Dokuments |
+| | `find_similar_documents` | Inhaltlich ähnliche Dokumente |
+| | `get_suggestions` | Zuordnungsvorschläge von Paperless |
+| | `get_task_status` | Verarbeitungsstatus (z. B. nach Upload) |
+| | `get_statistics` | Überblick über das Archiv |
+| `write` | `update_document` | Titel, Datum, Korrespondent, Typ, Speicherpfad, ASN, Tags, Custom Fields |
+| | `bulk_update_documents` | Tags/Korrespondent/Typ/Speicherpfad für viele Dokumente |
+| | `create_metadata_item` | Tag, Korrespondent oder Dokumenttyp anlegen |
+| | `add_note` | Notiz hinzufügen |
+| `upload` | `upload_document` | Datei hochladen (Base64) |
+| `delete` | `delete_documents` | Dokumente löschen (in den Papierkorb; erfordert `confirm=true`) |
+| | `delete_note` | Notiz löschen |
+
+Tags, Korrespondenten usw. können überall **per Name** (Groß-/Kleinschreibung egal) oder per ID
+angegeben werden. Bei Auswahl-Custom-Fields reicht der Optionstext („Bezahlt“).
+Lese-Tools sind als `readOnly`, Lösch-Tools als `destructive` markiert, damit Clients
+vor dem Ausführen nachfragen können.
+
+## Einrichtung
+
+### 1. Paperless-Benutzer und Token
+
+Empfohlen ist ein eigener Paperless-Benutzer (z. B. `mcp`), der nur die Rechte bekommt,
+die der MCP haben soll. Für den Start reicht **Ansehen** auf Dokumente, Tags,
+Korrespondenten, Dokumenttypen, Speicherpfade, Custom Fields, Notizen und Tasks.
+So greift die Rechtebeschränkung doppelt: im MCP und in Paperless selbst.
+
+Das Token findest du als dieser Benutzer unter **Mein Profil → API-Auth-Token**.
+
+### 2. Konfiguration
+
+```bash
+cp .env.example .env.mcp
+openssl rand -hex 32   # → MCP_AUTH_TOKEN
+```
+
+Trage `PAPERLESS_TOKEN` und `MCP_AUTH_TOKEN` in `.env.mcp` ein. Wichtige Variablen:
+
+| Variable | Standard | Bedeutung |
+|---|---|---|
+| `PAPERLESS_URL` | – | Paperless-URL aus Sicht des Containers |
+| `PAPERLESS_TOKEN` | – | API-Token |
+| `PAPERLESS_MCP_PERMISSIONS` | `read` | `read`, `write`, `upload`, `delete` kommagetrennt oder `all` |
+| `MCP_AUTH_TOKEN` | – | Bearer-Token für Clients (min. 24 Zeichen) |
+| `PAPERLESS_API_VERSION` | `auto` | API-Version; `auto` nimmt die höchste, die der Server meldet |
+| `MCP_PORT` / `MCP_PATH` | `8000` / `/mcp` | Port und Pfad des Endpunkts |
+| `MCP_ALLOWED_HOSTS` | leer | Optionaler DNS-Rebinding-Schutz, z. B. `nas.local:8765` |
+| `MCP_MAX_UPLOAD_MB` | `50` | Maximale Dateigröße beim Upload |
+| `MCP_MAX_BULK_DOCUMENTS` | `200` | Maximale Dokumente pro Bulk-/Lösch-Aufruf |
+
+Rechte erweitern heißt: `PAPERLESS_MCP_PERMISSIONS` ändern und den Container neu starten,
+z. B. `read,write`, später `read,write,upload` oder `all`.
+
+### 3. Start mit Docker Compose
+
+Den Service aus [`docker-compose.example.yml`](docker-compose.example.yml) in deine
+Paperless-Compose-Datei übernehmen, dann:
+
+```bash
+docker compose up -d paperless-mcp
+curl http://localhost:8765/health
+# {"status":"ok","version":"0.1.0","permissions":["read"]}
+```
+
+Ohne Compose:
+
+```bash
+docker build -t paperless-mcp .
+docker run -d --name paperless-mcp --env-file .env.mcp -p 8765:8000 paperless-mcp
+```
+
+Der MCP-Endpunkt ist dann `http://<host>:8765/mcp`.
+
+## Clients anbinden
+
+**Claude Code**
+
+```bash
+claude mcp add --transport http paperless http://nas.local:8765/mcp \
+  --header "Authorization: Bearer <MCP_AUTH_TOKEN>"
+```
+
+**Claude Desktop** (über die Brücke `mcp-remote`, in `claude_desktop_config.json`)
+
+```json
+{
+  "mcpServers": {
+    "paperless": {
+      "command": "npx",
+      "args": ["-y", "mcp-remote", "http://nas.local:8765/mcp",
+               "--allow-http", "--header", "Authorization: Bearer ${PAPERLESS_MCP_TOKEN}"],
+      "env": { "PAPERLESS_MCP_TOKEN": "<MCP_AUTH_TOKEN>" }
+    }
+  }
+}
+```
+
+**Andere Clients:** Streamable HTTP an `http://<host>:8765/mcp` mit dem Header
+`Authorization: Bearer <MCP_AUTH_TOKEN>`.
+
+## Sicherheit
+
+- Den Port **nicht** per Portweiterleitung ins Internet freigeben. Für Zugriff von unterwegs
+  besser VPN (WireGuard, Tailscale) nutzen.
+- Das Token ist ein Generalschlüssel für die freigeschalteten Rechte – wie ein Passwort behandeln.
+- `/health` ist ohne Token erreichbar und verrät nur Version und Rechte.
+- Gelöschte Dokumente landen im Paperless-Papierkorb und lassen sich bis zum automatischen
+  Leeren (`PAPERLESS_EMPTY_TRASH_DELAY`, Standard 30 Tage) wiederherstellen.
+
+## Entwicklung
+
+```bash
+python -m venv .venv && . .venv/bin/activate
+pip install -e ".[dev]"
+pytest -q
+```
+
+Die Tests laufen gegen eine nachgebaute Paperless-API (`tests/fake_paperless.py`), es wird
+keine echte Instanz gebraucht. Lokal starten:
+
+```bash
+PAPERLESS_URL=http://localhost:8000 PAPERLESS_TOKEN=… MCP_AUTH_TOKEN=… paperless-mcp
+```
+
+## Lizenz
+
+Apache License 2.0 – siehe [LICENSE](LICENSE).
+
+---
+
+Entwickelt und gepflegt von der [DASTA GmbH](https://www.dasta-gmbh.de/) aus Mannheim –
+KI-Software, lokale KI und Automatisierung für Unternehmen mit sensiblen Daten.
