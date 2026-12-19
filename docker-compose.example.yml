@@ -4,8 +4,8 @@
 
 services:
   paperless-mcp:
-    build: https://github.com/dasta-gmbh/paperless-mcp.git
-    # oder lokal: build: ./paperless-mcp
+    image: ghcr.io/dasta-gmbh/paperless-mcp:latest
+    # oder selbst bauen: build: https://github.com/DASTA-GmbH/paperless-mcp.git
     container_name: paperless-mcp
     restart: unless-stopped
     env_file: .env.mcp

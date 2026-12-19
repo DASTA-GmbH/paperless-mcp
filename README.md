@@ -8,6 +8,7 @@
 > edit metadata, upload or delete documents. Permissions are configurable (read-only by default),
 > blocked tools are not exposed to the client, and access requires a bearer token.
 > Runs as a Docker container next to Paperless and is meant for use inside your own network.
+> Image: `ghcr.io/dasta-gmbh/paperless-mcp` (amd64, arm64).
 > Documentation below is in German.
 
 MCP-Server für [Paperless-ngx](https://docs.paperless-ngx.com/). Damit kann ein KI-Client
@@ -90,7 +91,13 @@ curl http://localhost:8765/health
 # {"status":"ok","version":"0.1.0","permissions":["read"]}
 ```
 
-Ohne Compose:
+Ohne Compose, mit dem fertigen Image (amd64 und arm64):
+
+```bash
+docker run -d --name paperless-mcp --env-file .env.mcp -p 8765:8000 ghcr.io/dasta-gmbh/paperless-mcp:latest
+```
+
+Oder selbst bauen:
 
 ```bash
 docker build -t paperless-mcp .
@@ -149,6 +156,18 @@ keine echte Instanz gebraucht. Lokal starten:
 ```bash
 PAPERLESS_URL=http://localhost:8000 PAPERLESS_TOKEN=… MCP_AUTH_TOKEN=… paperless-mcp
 ```
+
+## Neue Version veröffentlichen
+
+Version in `pyproject.toml` anheben, committen und einen passenden Tag pushen:
+
+```bash
+git tag v0.1.1 && git push origin v0.1.1
+```
+
+Der Workflow [`release.yml`](.github/workflows/release.yml) baut dann das Image, legt es unter
+`ghcr.io/dasta-gmbh/paperless-mcp` ab und trägt die Version in der
+[offiziellen MCP Registry](https://registry.modelcontextprotocol.io/) ein.
 
 ## Lizenz
 

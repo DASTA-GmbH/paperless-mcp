@@ -1,0 +1,76 @@
+name: Release
+
+# Startet bei einem Versions-Tag wie v0.1.0:
+# 1. Image für amd64 und arm64 bauen und in die GitHub Container Registry legen
+# 2. Server in der offiziellen MCP Registry eintragen (Anmeldung per GitHub OIDC, kein Secret nötig)
+
+on:
+  push:
+    tags: ["v*"]
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version aus dem Tag lesen und mit pyproject.toml abgleichen
+        id: version
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          PYPROJECT_VERSION=$(python3 -c "import tomllib;print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])")
+          if [ "$VERSION" != "$PYPROJECT_VERSION" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME passt nicht zu pyproject.toml ($PYPROJECT_VERSION)"
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ghcr.io/dasta-gmbh/paperless-mcp:${{ steps.version.outputs.version }}
+            ghcr.io/dasta-gmbh/paperless-mcp:latest
+
+  mcp-registry:
+    runs-on: ubuntu-latest
+    needs: image
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version in server.json setzen
+        env:
+          VERSION: ${{ needs.image.outputs.version }}
+        run: |
+          jq --arg v "$VERSION" \
+            '.version = $v | .packages[0].identifier = "ghcr.io/dasta-gmbh/paperless-mcp:" + $v' \
+            server.json > server.tmp && mv server.tmp server.json
+          cat server.json
+
+      - name: mcp-publisher installieren
+        run: |
+          curl -sL "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_linux_amd64.tar.gz" | tar xz mcp-publisher
+
+      - name: In der MCP Registry veröffentlichen
+        run: |
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish

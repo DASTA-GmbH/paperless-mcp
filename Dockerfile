@@ -1,5 +1,13 @@
 FROM python:3.13-slim
 
+LABEL org.opencontainers.image.title="paperless-mcp" \
+      org.opencontainers.image.description="MCP server for Paperless-ngx" \
+      org.opencontainers.image.source="https://github.com/DASTA-GmbH/paperless-mcp" \
+      org.opencontainers.image.url="https://www.dasta-gmbh.de/" \
+      org.opencontainers.image.vendor="DASTA GmbH" \
+      org.opencontainers.image.licenses="Apache-2.0" \
+      io.modelcontextprotocol.server.name="io.github.DASTA-GmbH/paperless-mcp"
+
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \

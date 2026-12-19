@@ -1,0 +1,58 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.DASTA-GmbH/paperless-mcp",
+  "title": "Paperless-ngx MCP",
+  "description": "Search, read and manage Paperless-ngx documents. Read-only by default, permissions configurable.",
+  "version": "0.1.0",
+  "repository": {
+    "url": "https://github.com/DASTA-GmbH/paperless-mcp",
+    "source": "github"
+  },
+  "websiteUrl": "https://www.dasta-gmbh.de/",
+  "packages": [
+    {
+      "registryType": "oci",
+      "identifier": "ghcr.io/dasta-gmbh/paperless-mcp:0.1.0",
+      "transport": {
+        "type": "streamable-http",
+        "url": "http://localhost:8000/mcp",
+        "headers": [
+          {
+            "name": "Authorization",
+            "description": "Bearer token, the value of MCP_AUTH_TOKEN: Bearer <MCP_AUTH_TOKEN>",
+            "isRequired": true,
+            "isSecret": true
+          }
+        ]
+      },
+      "environmentVariables": [
+        {
+          "name": "PAPERLESS_URL",
+          "description": "Paperless-ngx URL as seen from the container, e.g. http://webserver:8000",
+          "isRequired": true,
+          "format": "string"
+        },
+        {
+          "name": "PAPERLESS_TOKEN",
+          "description": "Paperless-ngx API token (ideally of a dedicated user with limited rights)",
+          "isRequired": true,
+          "isSecret": true,
+          "format": "string"
+        },
+        {
+          "name": "MCP_AUTH_TOKEN",
+          "description": "Bearer token clients must send, at least 24 characters",
+          "isRequired": true,
+          "isSecret": true,
+          "format": "string"
+        },
+        {
+          "name": "PAPERLESS_MCP_PERMISSIONS",
+          "description": "Comma-separated: read, write, upload, delete, or all",
+          "default": "read",
+          "format": "string"
+        }
+      ]
+    }
+  ]
+}
