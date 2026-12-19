@@ -1,8 +1,10 @@
-"""HTTP-App (Streamable HTTP) und Startpunkt."""
+"""HTTP-App (Streamable HTTP), stdio-Modus und Startpunkt."""
 
 from __future__ import annotations
 
+import argparse
 import logging
+import os
 import sys
 
 from mcp.server.transport_security import TransportSecuritySettings
@@ -52,16 +54,42 @@ def create_app(settings: Settings, client=None) -> ASGIApp:
     return app
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(prog="paperless-mcp", description="MCP-Server für Paperless-ngx")
+    parser.add_argument(
+        "--transport",
+        choices=["http", "stdio"],
+        help="Transport; überschreibt MCP_TRANSPORT (Standard: http)",
+    )
+    parser.add_argument("--stdio", action="store_true", help="Kurzform für --transport stdio")
+    parser.add_argument("--version", action="version", version=f"paperless-mcp {__version__}")
+    args = parser.parse_args(argv)
+
+    env = dict(os.environ)
+    if args.stdio:
+        env["MCP_TRANSPORT"] = "stdio"
+    elif args.transport:
+        env["MCP_TRANSPORT"] = args.transport
+
     try:
-        settings = Settings.from_env()
+        settings = Settings.from_env(env)
     except ConfigError as exc:
         print(f"Konfigurationsfehler: {exc}", file=sys.stderr)
         sys.exit(2)
 
-    logging.basicConfig(level=settings.log_level, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    # Logs immer nach stderr: Bei stdio gehört stdout allein dem MCP-Protokoll.
+    logging.basicConfig(
+        level=settings.log_level,
+        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+        stream=sys.stderr,
+    )
     perms = ", ".join(sorted(p.value for p in settings.permissions))
-    log.info("paperless-mcp %s → %s | Rechte: %s", __version__, settings.paperless_url, perms)
+    log.info("paperless-mcp %s (%s) → %s | Rechte: %s", __version__, settings.transport, settings.paperless_url, perms)
+
+    if settings.transport == "stdio":
+        build_server(settings).run("stdio")
+        return
+
     if not settings.auth_token:
         log.warning("MCP_ALLOW_NO_AUTH aktiv – der Endpunkt ist ohne Token erreichbar!")
 

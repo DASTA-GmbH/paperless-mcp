@@ -8,7 +8,8 @@
 > It lets AI clients such as Claude search and read your document archive and, if you allow it,
 > edit metadata, upload or delete documents. Permissions are configurable (read-only by default),
 > blocked tools are not exposed to the client, and access requires a bearer token.
-> Runs as a Docker container next to Paperless and is meant for use inside your own network.
+> Runs as a Docker container next to Paperless and is meant for use inside your own network;
+> `paperless-mcp --stdio` starts it as a local stdio server instead.
 > Image: `ghcr.io/dasta-gmbh/paperless-mcp` (amd64, arm64). Listed in the
 > [official MCP Registry](https://registry.modelcontextprotocol.io/) as `io.github.DASTA-GmbH/paperless-mcp`
 > and on [Glama](https://glama.ai/mcp/servers/DASTA-GmbH/paperless-mcp).
@@ -76,6 +77,7 @@ Trage `PAPERLESS_TOKEN` und `MCP_AUTH_TOKEN` in `.env.mcp` ein. Wichtige Variabl
 | `MCP_AUTH_TOKEN` | – | Bearer-Token für Clients (min. 24 Zeichen) |
 | `PAPERLESS_API_VERSION` | `auto` | API-Version; `auto` nimmt die höchste, die der Server meldet |
 | `MCP_PORT` / `MCP_PATH` | `8000` / `/mcp` | Port und Pfad des Endpunkts |
+| `MCP_TRANSPORT` | `http` | `http` oder `stdio` (wie `--stdio`); bei stdio entfällt `MCP_AUTH_TOKEN` |
 | `MCP_ALLOWED_HOSTS` | leer | Optionaler DNS-Rebinding-Schutz, z. B. `nas.local:8765` |
 | `MCP_MAX_UPLOAD_MB` | `50` | Maximale Dateigröße beim Upload |
 | `MCP_MAX_BULK_DOCUMENTS` | `200` | Maximale Dokumente pro Bulk-/Lösch-Aufruf |
@@ -91,7 +93,7 @@ Paperless-Compose-Datei übernehmen, dann:
 ```bash
 docker compose up -d paperless-mcp
 curl http://localhost:8765/health
-# {"status":"ok","version":"0.1.1","permissions":["read"]}
+# {"status":"ok","version":"0.1.2","permissions":["read"]}
 ```
 
 Ohne Compose, mit dem fertigen Image (amd64 und arm64):
@@ -128,6 +130,23 @@ claude mcp add --transport http paperless http://nas.local:8765/mcp \
       "args": ["-y", "mcp-remote", "http://nas.local:8765/mcp",
                "--allow-http", "--header", "Authorization: Bearer ${PAPERLESS_MCP_TOKEN}"],
       "env": { "PAPERLESS_MCP_TOKEN": "<MCP_AUTH_TOKEN>" }
+    }
+  }
+}
+```
+
+**Claude Desktop ohne HTTP** (stdio: Claude Desktop startet den Container selbst, kein Port und kein
+Token nötig; `PAPERLESS_URL` muss aus dem Container erreichbar sein)
+
+```json
+{
+  "mcpServers": {
+    "paperless": {
+      "command": "docker",
+      "args": ["run", "-i", "--rm",
+               "-e", "PAPERLESS_URL=http://nas.local:8000", "-e", "PAPERLESS_TOKEN",
+               "ghcr.io/dasta-gmbh/paperless-mcp:latest", "paperless-mcp", "--stdio"],
+      "env": { "PAPERLESS_TOKEN": "<PAPERLESS_TOKEN>" }
     }
   }
 }

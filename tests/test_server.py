@@ -271,3 +271,14 @@ def test_delete_requires_confirm():
     assert result.is_error and not fake.bulk_calls
     payload(call(server, "delete_documents", {"document_ids": [100], "confirm": True}))
     assert fake.bulk_calls == [{"documents": [100], "method": "delete", "parameters": {}}]
+
+
+def test_stdio_transport_needs_no_auth_token():
+    base = {"PAPERLESS_URL": "http://p", "PAPERLESS_TOKEN": "t", "MCP_TRANSPORT": "stdio"}
+    s = Settings.from_env(base)
+    assert s.transport == "stdio" and s.auth_token is None
+    # Ein gesetztes Token wird bei stdio ignoriert, es gibt keinen Netzwerk-Endpunkt.
+    assert Settings.from_env({**base, "MCP_AUTH_TOKEN": "x" * 32}).auth_token is None
+    with pytest.raises(ConfigError):
+        Settings.from_env({**base, "MCP_TRANSPORT": "carrier-pigeon"})
+    assert Settings.from_env({**base, "MCP_TRANSPORT": "streamable-http", "MCP_ALLOW_NO_AUTH": "1"}).transport == "http"

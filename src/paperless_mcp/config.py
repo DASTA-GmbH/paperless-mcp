@@ -80,6 +80,9 @@ class Settings:
     auth_token: str | None = None
     """Bearer-Token, das Clients am MCP-Endpunkt mitschicken müssen."""
 
+    transport: str = "http"
+    """"http" (Streamable HTTP, Standard) oder "stdio" (Start als Unterprozess eines Clients)."""
+
     host: str = "0.0.0.0"
     port: int = 8000
     path: str = "/mcp"
@@ -104,8 +107,17 @@ class Settings:
         if not token:
             raise ConfigError("PAPERLESS_TOKEN fehlt (API-Token aus Paperless → Mein Profil)")
 
+        transport = (e.get("MCP_TRANSPORT") or "http").strip().lower()
+        if transport == "streamable-http":
+            transport = "http"
+        if transport not in {"http", "stdio"}:
+            raise ConfigError(f"MCP_TRANSPORT muss 'http' oder 'stdio' sein, ist aber '{transport}'")
+
         auth_token = (e.get("MCP_AUTH_TOKEN") or "").strip() or None
-        if auth_token is None and not _bool(e.get("MCP_ALLOW_NO_AUTH")):
+        if transport == "stdio":
+            # Bei stdio gibt es keinen Netzwerk-Endpunkt: Der Client startet den Prozess selbst.
+            auth_token = None
+        elif auth_token is None and not _bool(e.get("MCP_ALLOW_NO_AUTH")):
             raise ConfigError(
                 "MCP_AUTH_TOKEN fehlt. Setze ein langes zufälliges Token "
                 "(z. B. `openssl rand -hex 32`) oder – nur zum Testen – MCP_ALLOW_NO_AUTH=true."
@@ -128,6 +140,7 @@ class Settings:
             permissions=parse_permissions(e.get("PAPERLESS_MCP_PERMISSIONS")),
             api_version=api_version,
             auth_token=auth_token,
+            transport=transport,
             host=(e.get("MCP_HOST") or "0.0.0.0").strip(),
             port=_int("MCP_PORT", e.get("MCP_PORT"), 8000),
             path=path,
