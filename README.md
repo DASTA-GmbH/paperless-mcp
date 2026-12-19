@@ -1,14 +1,17 @@
 # paperless-mcp
 
-[![CI](https://github.com/dasta-gmbh/paperless-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/dasta-gmbh/paperless-mcp/actions/workflows/ci.yml)
+[![CI](https://github.com/DASTA-GmbH/paperless-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/DASTA-GmbH/paperless-mcp/actions/workflows/ci.yml)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+[![DASTA-GmbH/paperless-mcp MCP server](https://glama.ai/mcp/servers/DASTA-GmbH/paperless-mcp/badges/score.svg)](https://glama.ai/mcp/servers/DASTA-GmbH/paperless-mcp)
 
 > **English summary:** An MCP server (Streamable HTTP) for [Paperless-ngx](https://docs.paperless-ngx.com/).
 > It lets AI clients such as Claude search and read your document archive and, if you allow it,
 > edit metadata, upload or delete documents. Permissions are configurable (read-only by default),
 > blocked tools are not exposed to the client, and access requires a bearer token.
 > Runs as a Docker container next to Paperless and is meant for use inside your own network.
-> Image: `ghcr.io/dasta-gmbh/paperless-mcp` (amd64, arm64).
+> Image: `ghcr.io/dasta-gmbh/paperless-mcp` (amd64, arm64). Listed in the
+> [official MCP Registry](https://registry.modelcontextprotocol.io/) as `io.github.DASTA-GmbH/paperless-mcp`
+> and on [Glama](https://glama.ai/mcp/servers/DASTA-GmbH/paperless-mcp).
 > Documentation below is in German.
 
 MCP-Server für [Paperless-ngx](https://docs.paperless-ngx.com/). Damit kann ein KI-Client
@@ -88,7 +91,7 @@ Paperless-Compose-Datei übernehmen, dann:
 ```bash
 docker compose up -d paperless-mcp
 curl http://localhost:8765/health
-# {"status":"ok","version":"0.1.0","permissions":["read"]}
+# {"status":"ok","version":"0.1.1","permissions":["read"]}
 ```
 
 Ohne Compose, mit dem fertigen Image (amd64 und arm64):
