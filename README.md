@@ -13,7 +13,15 @@
 > Image: `ghcr.io/dasta-gmbh/paperless-mcp` (amd64, arm64). Listed in the
 > [official MCP Registry](https://registry.modelcontextprotocol.io/) as `io.github.DASTA-GmbH/paperless-mcp`
 > and on [Glama](https://glama.ai/mcp/servers/DASTA-GmbH/paperless-mcp).
-> Documentation below is in German.
+> Setup instructions below are in German.
+
+### Which notice period does the A-17 amendment specify?
+
+In an isolated test archive, prepare three fictional titles for the [A-17 document search exercise](https://www.dasta-gmbh.de/en/insights/rag-document-search/#nachtrag). Use `Contract A-17` (six months), `Amendment A-17` (three months) and `Contract B-17` (two months). Put the amended clause immediately after 1,500 characters of filler in the indexed text.
+
+1. With `read` only, call `search_documents` with `{"title_contains":"-17"}`. Check the amendment’s ID and title with `get_document`. Its preview stops just before the clause.
+2. Pass that `document_id` to `get_document_content` with `offset=1500` and `max_chars=200`. Quote the clause and cite the ID. Repeat with a separately prepared copy of the archive where the amendment says **one month**. Both the answer and the quote must change.
+3. Start a fresh client session against a separate server configured with a Paperless user token that cannot read the amendment. Repeat the search and both direct ID calls. No restricted text should appear in results, previews, full text or citations.
 
 MCP-Server für [Paperless-ngx](https://docs.paperless-ngx.com/). Damit kann ein KI-Client
 wie Claude dein Dokumentenarchiv durchsuchen, lesen und – wenn du es erlaubst – Metadaten
@@ -48,6 +56,14 @@ Tags, Korrespondenten usw. können überall **per Name** (Groß-/Kleinschreibung
 angegeben werden. Bei Auswahl-Custom-Fields reicht der Optionstext („Bezahlt“).
 Lese-Tools sind als `readOnly`, Lösch-Tools als `destructive` markiert, damit Clients
 vor dem Ausführen nachfragen können.
+
+### Welche Kündigungsfrist steht im Nachtrag zu A-17?
+
+Bereite für den [Vertragstest mit Nachtrag](https://www.dasta-gmbh.de/wissen/rag-dokumentensuche/#nachtrag) drei fiktive Dokumente in einem isolierten Testarchiv vor. Nenne sie `Vertrag A-17` (sechs Monate), `Nachtrag A-17` (drei Monate) und `Vertrag B-17` (zwei Monate). Setze die geänderte Klausel im indexierten Text direkt hinter 1.500 Zeichen Fülltext.
+
+1. Beschränke die Rechte auf `read`. Rufe `search_documents` mit `{"title_contains":"-17"}` auf. Prüfe ID und Titel des Nachtrags mit `get_document`. Die Vorschau endet vor der Klausel.
+2. Übergib diese `document_id` an `get_document_content` mit `offset=1500` und `max_chars=200`. Zitiere die Klausel mit Dokument-ID. Wiederhole die Suche in einer vorbereiteten Archivkopie, in der die Frist im Nachtrag **einen Monat** beträgt. Antwort und Zitat müssen sich ändern.
+3. Verbinde eine frische Clientsitzung mit einem zweiten Server, dessen `PAPERLESS_TOKEN` zu einem Benutzer ohne Leserecht für den Nachtrag gehört. Wiederhole die Suche und beide direkten ID-Abrufe. Weder Treffer noch Vorschau, Volltext oder Zitat dürfen den gesperrten Text enthalten.
 
 ## Einrichtung
 
